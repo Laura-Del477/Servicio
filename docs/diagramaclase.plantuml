@@ -1,98 +1,11 @@
 @startuml
 
-title Diagrama de Clases - Car Sales API
+title Diagrama de Clases 
 
 skinparam classAttributeIconSize 0
-skinparam linetype ortho
-skinparam packageStyle rectangle
 
 
-package "API / Controllers" {
-
-    class CustomerAPI {
-        --
-        + POST /customer/signup
-        + POST /customer/login
-        + POST /customer/address
-        + GET /customer/profile
-    }
-
-    class ProductsAPI {
-        --
-        + GET /
-        + GET /:id
-        + PUT /wishlist
-        + DELETE /wishlist/:id
-        + PUT /cart
-        + DELETE /cart/:id
-    }
-
-    class ShoppingAPI {
-        --
-        + POST /shopping/order
-    }
-}
-
-
-package "Services" {
-
-    class CustomerService {
-        --
-        + signup(email, password, phone): String
-        + login(email, password): String
-        + getProfile(customerId): Customer
-        + addAddress(customerId, address): void
-        + addToWishlist(customerId, productId): void
-        + removeFromWishlist(customerId, productId): void
-        + addToCart(customerId, productId, quantity): void
-        + updateCart(customerId, productId, quantity): void
-        + removeFromCart(customerId, productId): void
-        + getCart(customerId): List<CartItem>
-        + addOrder(customerId, order): void
-        + clearCart(customerId): void
-    }
-
-
-    class ProductsService {
-        --
-        + getProducts(): List<Product>
-        + getProductById(id): Product
-        + addToWishlist(customerId, productId): void
-        + removeFromWishlist(customerId, productId): void
-        + addToCart(customerId, productId, quantity): void
-        + updateCart(customerId, productId, quantity): void
-        + removeFromCart(customerId, productId): void
-    }
-
-
-    class ShoppingService {
-        --
-        + createOrder(customerId, txnId): Order
-        + calculateTotal(cart): double
-    }
-}
-
-package "Repositories" {
-
-    class CustomerRepository {
-        --
-        + findByEmail(email): Customer
-        + findById(id): Customer
-        + create(customer): Customer
-        + update(customer): Customer
-    }
-
-
-    class ProductRepository {
-        --
-        + findAll(): List<Product>
-        + findById(id): Product
-        + findByCategory(category): List<Product>
-    }
-}
-
-
-package "Models / Domain" {
+package "Customer" {
 
     class Customer {
         - id: String
@@ -104,19 +17,18 @@ package "Models / Domain" {
         - cart: List<CartItem>
         - orders: List<Order>
         --
-        + signup()
-        + login()
-        + getProfile()
-        + addAddress()
-        + addToWishlist()
-        + removeFromWishlist()
-        + addToCart()
-        + updateCart()
-        + removeFromCart()
-        + addOrder()
-        + clearCart()
+        + signup(email: String, password: String, phone: String): String
+        + login(email: String, password: String): String
+        + getProfile(): Customer
+        + addAddress(address: Address): void
+        + addToWishlist(productId: String): void
+        + removeFromWishlist(productId: String): void
+        + addToCart(productId: String, quantity: int): void
+        + updateCart(productId: String, quantity: int): void
+        + removeFromCart(productId: String): void
+        + addOrder(order: Order): void
+        + clearCart(): void
     }
-
 
     class Address {
         - id: String
@@ -126,12 +38,10 @@ package "Models / Domain" {
         - postalCode: String
     }
 
-
     class CartItem {
         - productId: String
         - quantity: int
     }
-
 
     class Order {
         - id: String
@@ -141,13 +51,45 @@ package "Models / Domain" {
         - items: List<OrderItem>
     }
 
-
     class OrderItem {
         - productId: String
         - quantity: int
         - price: double
     }
 
+    class CustomerService {
+        + signup(email: String, password: String, phone: String): String
+        + login(email: String, password: String): String
+        + getProfile(customerId: String): Customer
+        + addAddress(customerId: String, address: Address): void
+        + addToWishlist(customerId: String, productId: String): void
+        + removeFromWishlist(customerId: String, productId: String): void
+        + addToCart(customerId: String, productId: String, quantity: int): void
+        + updateCart(customerId: String, productId: String, quantity: int): void
+        + removeFromCart(customerId: String, productId: String): void
+        + getCart(customerId: String): List<CartItem>
+        + addOrder(customerId: String, order: Order): void
+        + clearCart(customerId: String): void
+    }
+
+    class CustomerRepository {
+        + findByEmail(email: String): Customer
+        + findById(id: String): Customer
+        + create(customer: Customer): Customer
+        + update(customer: Customer): Customer
+    }
+
+    Customer "1" *-- "0..*" Address
+    Customer "1" *-- "0..*" CartItem
+    Customer "1" *-- "0..*" Order
+    Order "1" *-- "1..*" OrderItem
+
+    CustomerService --> CustomerRepository
+    CustomerRepository --> Customer
+}
+
+
+package "Products" {
 
     class Product {
         - id: String
@@ -159,7 +101,6 @@ package "Models / Domain" {
         - availability: boolean
     }
 
-
     enum Category {
         SEDAN
         SUV
@@ -167,59 +108,60 @@ package "Models / Domain" {
         HATCHBACK
         DEPORTIVO
     }
+
+    class ProductsService {
+        + getProducts(): List<Product>
+        + getProductById(id: String): Product
+        + addToWishlist(customerId: String, productId: String): void
+        + removeFromWishlist(customerId: String, productId: String): void
+        + addToCart(customerId: String, productId: String, quantity: int): void
+        + updateCart(customerId: String, productId: String, quantity: int): void
+        + removeFromCart(customerId: String, productId: String): void
+    }
+
+    class ProductRepository {
+        + findAll(): List<Product>
+        + findById(id: String): Product
+        + findByCategory(category: Category): List<Product>
+    }
+
+    Product --> Category
+    ProductsService --> ProductRepository
+    ProductRepository --> Product
+
+    ' Comunicación entre dominios
+    ProductsService --> CustomerService : usa servicio público'
+
 }
 
 
+
+package "Shopping" {
+
+    class ShoppingService {
+        + createOrder(customerId: String, txnId: String): Order
+        + calculateTotal(cart: List<CartItem>): double
+    }
+
+    ShoppingService --> CustomerService : obtiene carrito /\nregistra pedido
+
+    ShoppingService --> Product : consulta precio
+}
 
 package "Authentication" {
 
     class AuthService {
-        --
-        + hashPassword(password): String
-        + verifyPassword(password, hash): boolean
-        + generateToken(customerId): String
-        + verifyToken(token): boolean
+        + hashPassword(password: String): String
+        + verifyPassword(password: String, hash: String): boolean
+        + generateToken(customerId: String): String
+        + verifyToken(token: String): boolean
     }
+
+    CustomerService --> AuthService : autenticación
 }
 
-
-
-CustomerAPI --> CustomerService
-ProductsAPI --> ProductsService
-ShoppingAPI --> ShoppingService
-
-
-CustomerService --> CustomerRepository
-ProductsService --> ProductRepository
-
-
-ProductsService --> CustomerService : wishlist / cart
-
-ShoppingService --> CustomerService : carrito / pedidos
-
-
-
-CustomerRepository --> Customer
-ProductRepository --> Product
-
-
-
-Customer "1" *-- "0..*" Address : addresses
-Customer "1" *-- "0..*" CartItem : cart
-Customer "1" *-- "0..*" Order : orders
-
-Order "1" *-- "1..*" OrderItem : items
-
-Product --> Category : type
-
-
-CartItem ..> Product : productId
-OrderItem ..> Product : productId
-Customer ..> Product : wishlist / productId
-
-
-CustomerService --> AuthService : autenticación
-CustomerAPI --> AuthService : JWT
-
+CustomerService ..> Product : referencia mediante productId
+OrderItem ..> Product : referencia mediante productId
+CartItem ..> Product : referencia mediante productId
 
 @enduml
